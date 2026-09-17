@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState } from 'react';
-import { registerUser, loginUser } from '../services/api';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { registerUser, loginUser, logoutUser, getCurrentUser } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -7,7 +7,31 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('udaan_token') || '');
   const [user, setUser] = useState(() => localStorage.getItem('udaan_user') || '');
   const [loading, setLoading] = useState(false);
+  const [initialCheckDone, setInitialCheckDone] = useState(false);
   const [error, setError] = useState('');
+
+  // Check existing session on mount via /auth/me
+  useEffect(() => {
+    async function checkExistingSession() {
+      try {
+        const savedToken = localStorage.getItem('udaan_token');
+        const res = await getCurrentUser(savedToken || undefined);
+        if (res && res.success && res.user) {
+          setUser(res.user.username);
+          localStorage.setItem('udaan_user', res.user.username);
+        }
+      } catch (err) {
+        // Session not active or cookie missing
+        if (!localStorage.getItem('udaan_token')) {
+          setUser('');
+          setToken('');
+        }
+      } finally {
+        setInitialCheckDone(true);
+      }
+    }
+    checkExistingSession();
+  }, []);
 
   const register = async (username, password) => {
     setLoading(true);
@@ -28,15 +52,18 @@ export function AuthProvider({ children }) {
     setError('');
     try {
       const data = await loginUser(username, password);
-      const accessToken = data.access_token;
-      
+      const accessToken = data.access_token || '';
+      const loggedUser = data.user?.username || username;
+
       setToken(accessToken);
-      setUser(username);
+      setUser(loggedUser);
 
-      localStorage.setItem('udaan_token', accessToken);
-      localStorage.setItem('udaan_user', username);
+      if (accessToken) {
+        localStorage.setItem('udaan_token', accessToken);
+      }
+      localStorage.setItem('udaan_user', loggedUser);
 
-      return { success: true, token: accessToken };
+      return { success: true, token: accessToken, user: loggedUser };
     } catch (err) {
       setError(err.message);
       throw err;
@@ -45,18 +72,24 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const logout = () => {
-    setToken('');
-    setUser('');
-    setError('');
-    localStorage.removeItem('udaan_token');
-    localStorage.removeItem('udaan_user');
+  const logout = async () => {
+    setLoading(true);
+    try {
+      await logoutUser(token).catch(() => {});
+    } finally {
+      setToken('');
+      setUser('');
+      setError('');
+      localStorage.removeItem('udaan_token');
+      localStorage.removeItem('udaan_user');
+      setLoading(false);
+    }
   };
 
   const getAuthHeaders = () => {
     if (!token) return {};
     return {
-      'Authorization': `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
     };
   };
 
@@ -65,8 +98,9 @@ export function AuthProvider({ children }) {
       value={{
         token,
         user,
-        isAuthenticated: !!token,
+        isAuthenticated: !!user || !!token,
         loading,
+        initialCheckDone,
         error,
         setError,
         register,
@@ -87,4 +121,3 @@ export function useAuth() {
   }
   return context;
 }
-

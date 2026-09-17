@@ -1,47 +1,49 @@
-# 🕊️ Udaan 2.0 — AI-Powered Guide for Government Schemes
+# UDAAN 2.0 — AI-Powered Government Scheme & Scholarship Assistant for Girls/Women
 
-**Udaan 2.0** is an enterprise-grade Retrieval-Augmented Generation (RAG) platform designed to empower women and girl students across India by providing verified, cited, and jargon-free guidance on government welfare schemes, scholarships, and financial support.
+**UDAAN 2.0** is an AI-powered public service platform designed to empower women and girl students across India by providing instant, grounded assistance on government welfare schemes, scholarships, financial grants, and eligibility criteria.
 
-Originally built as a single-file Streamlit demo, **Udaan 2.0** has been re-architected into a scalable, production-ready full-stack application with a **FastAPI REST API**, **Neon PostgreSQL database**, **JWT authentication**, and a **Vite + React single-page application (SPA)**.
-
----
-
-## 🏗️ Architecture Overview
-
-```
-                          ┌───────────────────────────┐
-                          │   Vite + React Frontend   │
-                          │ (Auth, Chat UI, Form UI)  │
-                          └─────────────┬─────────────┘
-                                        │ HTTP / REST (JWT Bearer)
-                                        ▼
-                          ┌───────────────────────────┐
-                          │    FastAPI Backend API    │
-                          │   (backend/main.py)       │
-                          └──────┬──────────────┬─────┘
-                                 │              │
-                    SQLAlchemy   │              │ Vector Embeddings & LLM
-                                 ▼              ▼
-            ┌──────────────────────┐          ┌──────────────────────┐
-            │ Neon PostgreSQL DB   │          │  ChromaDB + Groq LLM │
-            │ (Users, History,     │          │  (bge-small-en-v1.5, │
-            │  Eligibility)        │          │   Llama 3.1 8b)      │
-            └──────────────────────┘          └──────────────────────┘
-```
+The application uses a modern **MERN Stack** (MongoDB, Express.js, React + Vite, Node.js) combined with an isolated **Python RAG Microservice** (FastAPI, ChromaDB, SentenceTransformers, and Groq Llama/Qwen LLM).
 
 ---
 
-## 🛠️ Technology Stack
+## 🏗️ System Architecture
 
-| Layer | Technology |
-|---|---|
-| **Frontend** | React 18, Vite, Vanilla CSS Design System |
-| **Backend API** | FastAPI, Uvicorn, Python Pydantic |
-| **Database & ORM** | PostgreSQL (Neon Postgres), SQLAlchemy |
-| **Auth & Security** | JWT (JSON Web Tokens via `python-jose`), Password Hashing (`passlib` + `bcrypt`) |
-| **Vector Store** | ChromaDB (`chroma_db`) |
-| **Embeddings** | HuggingFace / SentenceTransformers (`BAAI/bge-small-en-v1.5`) |
-| **LLM Inference** | Groq Cloud API (`llama-3.1-8b-instant`) |
+```
+                       React + Vite (Frontend)
+                                 │
+                                 │ REST API / JSON (with HTTP-Only Cookies)
+                                 ▼
+                     Node.js + Express.js Backend
+                            (Port 5000)
+                                 │
+                 ┌───────────────┴───────────────┐
+                 │                               │
+                 ▼                               ▼
+       MongoDB Atlas / Local           Python RAG Microservice
+    (Users, Schemes, History,                 (Port 8001)
+        Blacklisted Tokens)                      │
+                                                 ▼
+                                     ChromaDB (Vector Database)
+                                                 │
+                                                 ▼
+                                       SentenceTransformers
+                                      (BAAI/bge-small-en-v1.5)
+                                                 │
+                                                 ▼
+                                            Groq / Llama
+```
+
+---
+
+## ✨ Features
+
+- **Document Grounded Q&A**: RAG (Retrieval-Augmented Generation) pipeline over official Indian government scheme PDF documents.
+- **Strict Anti-Hallucination Rules**: Every factual claim includes source citations (`[Source 1]`, `[Source 2]`). Unsupported claims are rejected.
+- **Multilingual Support**: Real-time query translation and response synthesis in English and Hindi.
+- **Smart Eligibility Matcher**: Evaluates family income, girl's age, state, and education level against vector-indexed scheme criteria.
+- **Production-Style Authentication**: JWT stored in HTTP-only cookies, with server-side token blacklisting on logout using MongoDB TTL indexes.
+- **Directory & Category Filter**: Browse and filter schemes by target audience, benefits, and category.
+- **Query History Tracking**: User queries and eligibility checks persist securely in MongoDB.
 
 ---
 
@@ -49,119 +51,145 @@ Originally built as a single-file Streamlit demo, **Udaan 2.0** has been re-arch
 
 ```
 UDAAN-2.0/
-├── backend/                  # FastAPI Application Package
-│   ├── __init__.py
-│   ├── main.py               # API endpoints (/signup, /login, /query, /eligibility-check, /history)
-│   ├── database.py           # SQLAlchemy database connection & session factory
-│   ├── models.py             # SQLAlchemy ORM models (User, QueryHistory, EligibilityResult)
-│   ├── schemas.py            # Pydantic data validation schemas
-│   ├── auth.py               # Password hashing, JWT token creation & authentication dependency
-│   └── rag_engine.py         # RAG pipeline logic (ChromaDB retrieval + Groq LLM generation)
-├── chroma_db/                # Pre-built ChromaDB vector store index
-├── scheme_docs/              # Raw government scheme source documents
-├── frontend/                 # Vite + React Frontend Application
+├── backend/                        # Node.js + Express Application Backend
 │   ├── src/
-│   │   ├── components/       # React components (Navbar, Auth, Chat, EligibilityChecker, History)
-│   │   ├── App.jsx           # Root container & navigation router
-│   │   ├── App.css           # Modern theme styling & layout rules
-│   │   └── index.css         # Base tokens & typographic rules
+│   │   ├── config/
+│   │   │   └── db.js               # MongoDB Mongoose connection
+│   │   ├── controllers/
+│   │   │   ├── authController.js    # Signup, Login, Logout, Me
+│   │   │   ├── eligibilityController.js
+│   │   │   ├── queryController.js   # RAG Q&A & history endpoints
+│   │   │   └── schemeController.js  # Scheme directory endpoints
+│   │   ├── middleware/
+│   │   │   ├── authMiddleware.js   # Cookie/JWT verification & blacklist check
+│   │   │   ├── errorMiddleware.js  # Centralized error handler
+│   │   │   └── validationMiddleware.js
+│   │   ├── models/
+│   │   │   ├── BlacklistToken.js   # Token blacklist with TTL index
+│   │   │   ├── EligibilityResult.js
+│   │   │   ├── QueryHistory.js
+│   │   │   ├── Scheme.js
+│   │   │   └── User.js             # Bcrypt password hashing
+│   │   ├── routes/
+│   │   │   ├── authRoutes.js
+│   │   │   ├── eligibilityRoutes.js
+│   │   │   ├── queryRoutes.js
+│   │   │   └── schemeRoutes.js
+│   │   ├── services/
+│   │   │   └── ragService.js       # HTTP client for Python RAG microservice
+│   │   ├── utils/
+│   │   │   └── tokenUtils.js       # JWT & Cookie helpers
+│   │   ├── seed.js                 # Scheme database seeding script
+│   │   ├── app.js                  # Express app setup, CORS & routes
+│   │   └── server.js               # Entry point
+│   ├── .env.example
 │   └── package.json
-├── app.py                    # Legacy Streamlit app (kept for quick local demonstration)
-├── .env                      # Environment variables (API keys & DB credentials)
-├── requirements.txt          # Python dependencies manifest
-└── README.md                 # System documentation
+│
+├── rag-service/                    # Isolated Python RAG Microservice
+│   ├── main.py                     # FastAPI server (Port 8001)
+│   ├── rag_engine.py               # ChromaDB retrieval, SentenceTransformers, Groq
+│   ├── requirements.txt
+│   ├── .env.example
+│   └── chroma_db/                  # Vector database store
+│
+├── frontend/                       # React + Vite Frontend
+│   ├── src/
+│   │   ├── components/             # Navbar, Hero, SchemeCards, AuthModal, etc.
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx     # User authentication state provider
+│   │   ├── pages/
+│   │   │   └── AskUdaan.jsx        # RAG Assistant chat interface
+│   │   └── services/
+│   │       └── api.js              # Fetch client configured for Node Express API
+│   ├── package.json
+│   └── vite.config.js
+│
+└── README.md
 ```
 
 ---
 
-## ⚡ Quick Start Guide
+## 🔑 Environment Variables
 
-### 1. Environment Configuration
-
-Ensure you have a `.env` file in the project root with the following keys:
-
+### `backend/.env`
 ```env
-GROQ_API_KEY=gsk_your_groq_api_key_here
-SECRET_KEY=your_random_jwt_secret_key_here
-DATABASE_URL=postgresql://user:password@ep-xyz.neon.tech/neondb?sslmode=require
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/udaan2
+JWT_SECRET=udaan_super_secret_jwt_key_2026_prod
+JWT_EXPIRES_IN=1d
+RAG_SERVICE_URL=http://localhost:8001
+CLIENT_URL=http://localhost:5173
+NODE_ENV=development
 ```
 
-> [!IMPORTANT]
-> `DATABASE_URL` must point to your valid Neon PostgreSQL connection string.
+### `rag-service/.env`
+```env
+GROQ_API_KEY=your_groq_api_key
+PORT=8001
+CHROMA_PATH=./chroma_db
+```
+
+### `frontend/.env`
+```env
+VITE_API_URL=http://localhost:5000/api
+```
 
 ---
 
-### 2. Backend Setup (FastAPI & Uvicorn)
+## 🚀 Running the Application
 
-1. Activate your Python virtual environment (or create one):
-   ```bash
-   python -m venv .venv
-   # Windows PowerShell:
-   .\.venv\Scripts\Activate.ps1
-   ```
+### 1. Python RAG Microservice (Port 8001)
+```bash
+cd rag-service
+pip install -r requirements.txt
+python main.py
+```
 
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 2. Node.js Backend & MongoDB Seeding (Port 5000)
+```bash
+cd backend
+npm install
+npm run seed      # Populates initial scheme directory
+npm run dev       # Starts Express backend
+```
 
-3. Launch the FastAPI server from the project root:
-   ```bash
-   uvicorn backend.main:app --reload
-   ```
+### 3. React Frontend (Port 5173)
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-4. The backend will start on **`http://localhost:8000`**. You can inspect the interactive OpenAPI documentation at **`http://localhost:8000/docs`**.
-
----
-
-### 3. Frontend Setup (React + Vite)
-
-1. Navigate to the `frontend/` directory:
-   ```bash
-   cd frontend
-   ```
-
-2. Install Node.js dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Launch the Vite development server:
-   ```bash
-   npm run dev
-   ```
-
-4. Open **`http://localhost:5173`** in your browser.
+Open `http://localhost:5173` in your browser.
 
 ---
 
-## 🎯 Key Features & Endpoints
+## 📡 API Endpoints Summary
 
-| Endpoint | Method | Auth Required | Description |
-|---|---|---|---|
-| `/signup` | `POST` | ❌ No | Registers a new user account with hashed password storage |
-| `/login` | `POST` | ❌ No | Authenticates user and returns JWT `access_token` |
-| `/query` | `POST` | ✅ Yes | Runs RAG pipeline to answer scheme questions with citations |
-| `/eligibility-check` | `POST` | ✅ Yes | Evaluates family details against vector store chunks |
-| `/history` | `GET` | ✅ Yes | Returns user's past query history from PostgreSQL |
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| **POST** | `/api/auth/signup` | Public | Register new user account |
+| **POST** | `/api/auth/login` | Public | Authenticate user & set HTTP-only cookie |
+| **POST** | `/api/auth/logout` | Protected | Blacklist JWT & clear session cookie |
+| **GET** | `/api/auth/me` | Protected | Get active user profile |
+| **GET** | `/api/schemes` | Public | List all government schemes |
+| **GET** | `/api/schemes/:schemeId` | Public | Get single scheme details |
+| **POST** | `/api/query` | Protected | Execute grounded RAG Q&A query |
+| **GET** | `/api/history` | Protected | Retrieve user's past query history |
+| **POST** | `/api/eligibility-check` | Protected | Run eligibility analysis against scheme docs |
 
 ---
 
-## 💡 Job Interview Talking Points
+## 💡 System Design & Interview Highlights
 
-When presenting **Udaan 2.0** to interviewers, highlight the following architectural decisions:
+1. **Why Keep Python for RAG?**
+   Python has native ecosystem support for SentenceTransformers (`BAAI/bge-small-en-v1.5`), ChromaDB vector store embeddings, and NLP tokenization. Node.js acts as the application backend, communicating with Python via HTTP REST.
 
-1. **Why RAG (Retrieval-Augmented Generation)?**
-   - General-purpose LLMs hallucinate scheme details and lack up-to-date eligibility rules.
-   - Udaan grounds every answer explicitly in verified government source documents (`[Source 1]`, `[Source 2]`) and includes application instructions.
+2. **Why HTTP-Only Cookies over LocalStorage?**
+   HTTP-only cookies prevent XSS (Cross-Site Scripting) attacks from stealing JWT access tokens.
 
-2. **Why Decouple Streamlit into FastAPI + React?**
-   - Streamlit re-executes the entire script on every user interaction, making multi-user session state and custom auth difficult.
-   - FastAPI provides structured Pydantic input validation, asynchronous speed, OpenAPI documentation, and headless REST endpoints consumable by web or mobile clients.
+3. **How Does Logout Blacklisting Work?**
+   When a user logs out, their JWT signature is saved in the `BlacklistToken` MongoDB collection with a TTL (Time-To-Live) index that automatically purges the token when it naturally expires.
 
-3. **Security Best Practices**:
-   - Passwords are never stored in plain text; they are hashed with `bcrypt` salted context.
-   - Protected API routes require a valid JWT token validated via FastAPI's `Depends(auth.get_current_user)`.
-
-4. **Vector Store Optimization**:
-   - Pre-computed embeddings (`BAAI/bge-small-en-v1.5`) are persisted in `chroma_db`, reducing search latency to sub-second cosine distance lookups.
+4. **How are Hallucinations Prevented?**
+   The RAG engine injects 9 strict grounding rules into the LLM system prompt, requiring citations `[Source 1]` for every claim and explicitly forbidding assumptions beyond retrieved context.

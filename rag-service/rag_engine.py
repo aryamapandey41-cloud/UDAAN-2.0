@@ -12,11 +12,16 @@ _embedding_model = None
 
 
 def load_resources():
-    """Load ChromaDB collection and embedding model once (singleton pattern,
-    replaces Streamlit's @st.cache_resource)."""
+    """Load ChromaDB collection and embedding model (singleton pattern)."""
     global _collection, _embedding_model
     if _collection is None or _embedding_model is None:
-        client = chromadb.PersistentClient(path="chroma_db")
+        chroma_path = os.getenv("CHROMA_PATH")
+        if not chroma_path:
+            local_chroma = os.path.join(os.path.dirname(__file__), "chroma_db")
+            root_chroma = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "chroma_db"))
+            chroma_path = local_chroma if os.path.exists(local_chroma) else root_chroma
+
+        client = chromadb.PersistentClient(path=chroma_path)
         _collection = client.get_collection(name="scheme_docs")
         _embedding_model = SentenceTransformer('BAAI/bge-small-en-v1.5')
     return _collection, _embedding_model
@@ -28,8 +33,39 @@ def retrieve_relevant_chunks(question, collection, embedding_model, top_k=3):
     return results["documents"][0]
 
 
+def call_groq_completion(client, prompt_text, max_tokens=800):
+    preferred_model = os.getenv("GROQ_MODEL", "qwen/qwen3.6-27b")
+    candidate_models = [preferred_model, "qwen/qwen3.6-27b", "allam-2-7b", "llama-3.1-8b-instant"]
+
+    last_error = None
+    for model_name in candidate_models:
+        if not model_name:
+            continue
+        try:
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[{"role": "user", "content": prompt_text}],
+                max_tokens=max_tokens
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            err_str = str(e).lower()
+            if "model_not_found" in err_str or "model_decommissioned" in err_str or "404" in err_str:
+                last_error = e
+                continue
+            if "rate_limit" in err_str or "429" in err_str:
+                last_error = e
+                continue
+            raise e
+
+    raise last_error or RuntimeError("Failed to query Groq LLM model")
+
+
 def generate_answer(question, retrieved_chunks, groq_api_key=None):
-    api_key = groq_api_key or GROQ_API_KEY
+    api_key = groq_api_key or os.getenv("GROQ_API_KEY") or GROQ_API_KEY
+    if not api_key:
+        raise ValueError("GROQ_API_KEY environment variable is missing")
+
     client = Groq(api_key=api_key)
     context = "\n\n".join([f"[Source {i+1}]: {chunk}" for i, chunk in enumerate(retrieved_chunks)])
 
@@ -48,23 +84,18 @@ def generate_answer(question, retrieved_chunks, groq_api_key=None):
     prompt += "Question: " + question + "\n\n"
     prompt += "Answer (facts only, with citations, no inference):"
 
-    response = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return response.choices[0].message.content
+    return call_groq_completion(client, prompt, max_tokens=800)
 
 
 def translate_text(text, target_language, groq_api_key=None):
-    api_key = groq_api_key or GROQ_API_KEY
+    api_key = groq_api_key or os.getenv("GROQ_API_KEY") or GROQ_API_KEY
+    if not api_key:
+        raise ValueError("GROQ_API_KEY environment variable is missing")
+
     client = Groq(api_key=api_key)
     prompt = "Translate the following text to " + target_language + ". Only return the translation, nothing else, no explanations.\n\n"
     prompt += "Text: " + text
-    response = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
-        messages=[{"role": "user", "content": prompt}]
-    )
-    return response.choices[0].message.content
+    return call_groq_completion(client, prompt, max_tokens=500)
 
 
 def needs_translation(text):
