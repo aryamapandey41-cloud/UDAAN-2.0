@@ -1353,3 +1353,132 @@
     align-items: flex-start;
   }
 }
+
+/* ==================================================
+   MARKSHEET SCHOLARSHIP FINDER — Additional Styles
+   ================================================== */
+
+/* Upload drop area */
+.marksheet-upload-area {
+  border: 2px dashed var(--border-strong, #CBD5E1);
+  border-radius: 6px;
+  padding: 32px 20px;
+  text-align: center;
+  cursor: pointer;
+  background-color: #F8FAFC;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.marksheet-upload-area:hover {
+  border-color: var(--govt-blue, #1D4ED8);
+  background-color: #EFF6FF;
+}
+
+.upload-icon {
+  font-size: 36px;
+  margin-bottom: 10px;
+  line-height: 1;
+}
+
+.upload-hint-primary {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy-dark, #1E293B);
+  margin: 0 0 4px;
+}
+
+.upload-hint-secondary {
+  font-size: 12px;
+  color: #64748B;
+  margin: 0;
+}
+
+.upload-filename {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--govt-blue, #1D4ED8);
+  margin: 0;
+  word-break: break-all;
+}
+
+/* Toggle pill group for 10th / 12th */
+.toggle-pill-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toggle-pill {
+  padding: 8px 22px;
+  border: 2px solid var(--border-strong, #CBD5E1);
+  border-radius: 999px;
+  background: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.toggle-pill:hover {
+  border-color: var(--govt-blue, #1D4ED8);
+  color: var(--govt-blue, #1D4ED8);
+}
+
+.toggle-pill.active {
+  background-color: var(--govt-blue, #1D4ED8);
+  border-color: var(--govt-blue, #1D4ED8);
+  color: #FFFFFF;
+}
+
+.toggle-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Numeric input for percentage */
+.portal-input {
+  width: 100%;
+  border: 1.5px solid var(--border-strong, #CBD5E1);
+  border-radius: 2px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--text-dark, #1E293B);
+  background: #FFFFFF;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.portal-input:focus {
+  outline: none;
+  border-color: var(--govt-blue, #1D4ED8);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.portal-input.input-error {
+  border-color: #DC2626;
+}
+
+/* Required field star */
+.required-star {
+  color: #DC2626;
+  margin-left: 2px;
+}
+
+/* Secondary / "Start Over" button */
+.btn-portal-secondary {
+  background: transparent;
+  border: 2px solid var(--govt-blue, #1D4ED8);
+  color: var(--govt-blue, #1D4ED8);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 12px 24px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-portal-secondary:hover {
+  background-color: var(--govt-blue, #1D4ED8);
+  color: #FFFFFF;
+}

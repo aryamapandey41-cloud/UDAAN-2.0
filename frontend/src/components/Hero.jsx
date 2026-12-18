@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function Hero({ onPrimaryCta, onSecondaryCta }) {
+export default function Hero({ onPrimaryCta, onSecondaryCta, onScholarshipCta }) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleSearchSubmit = (e) => {
@@ -57,6 +57,15 @@ export default function Hero({ onPrimaryCta, onSecondaryCta }) {
             >
               <span className="action-icon">🎯</span>
               <span>Check Eligibility</span>
+            </button>
+
+            <button
+              type="button"
+              className="quick-action-btn"
+              onClick={onScholarshipCta}
+            >
+              <span className="action-icon">🎓</span>
+              <span>Scholarship Finder</span>
             </button>
 
             <button 

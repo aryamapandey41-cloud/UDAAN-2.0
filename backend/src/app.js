@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import queryRoutes from './routes/queryRoutes.js';
 import eligibilityRoutes from './routes/eligibilityRoutes.js';
 import schemeRoutes from './routes/schemeRoutes.js';
+import marksheetRoutes from './routes/marksheetRoutes.js';
 import { getHistory } from './controllers/queryController.js';
 import { authMiddleware } from './middleware/authMiddleware.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
@@ -54,6 +55,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/query', queryRoutes);
 app.use('/api/eligibility-check', eligibilityRoutes);
+app.use('/api/marksheet-check', marksheetRoutes);
 app.use('/api/schemes', schemeRoutes);
 app.get('/api/history', authMiddleware, getHistory);
 
@@ -65,6 +67,7 @@ app.use('/logout', authRoutes);
 app.use('/me', authRoutes);
 app.use('/query', queryRoutes);
 app.use('/eligibility-check', eligibilityRoutes);
+app.use('/marksheet-check', marksheetRoutes);
 app.get('/history', authMiddleware, getHistory);
 app.use('/schemes', schemeRoutes);
 

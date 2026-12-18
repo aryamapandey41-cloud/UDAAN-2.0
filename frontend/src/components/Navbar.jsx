@@ -112,6 +112,13 @@ export default function Navbar({ currentPath, navigate, onOpenAuth }) {
             >
               Eligibility Check
             </button>
+            <button
+              type="button"
+              className={`portal-nav-item ${isLinkActive('/scholarship-finder') ? 'active' : ''}`}
+              onClick={() => handleNavClick('/scholarship-finder')}
+            >
+              🎓 Scholarship Finder
+            </button>
             <button 
               type="button"
               className={`portal-nav-item ${isLinkActive('/ask-udaan') ? 'active' : ''}`}
