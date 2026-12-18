@@ -133,3 +133,43 @@ def run_eligibility_check(income: str, girl_age: str, education_level: str, lang
         answer = translate_text(answer, "Hindi")
 
     return {"answer": answer, "sources": top_chunks}
+
+
+def run_marksheet_check(
+    class_level: str,
+    percentage: float,
+    board: str = "CBSE",
+    stream: str = None,
+    income: str = None,
+    state: str = None,
+    language: str = "English",
+):
+    """
+    Find scholarships available to a girl student based on her Class 10 or Class 12 marksheet details.
+    """
+    collection, embedding_model = load_resources()
+
+    query = (
+        "Which scholarships and government schemes are available for a girl student "
+        f"who has passed Class {class_level} with {percentage:.1f}% marks "
+        f"from the {board} board?"
+    )
+    if stream:
+        query += f" Her stream is {stream}."
+    if income:
+        query += f" The family annual income is {income}."
+    if state:
+        query += f" She is from {state}."
+    query += (
+        " Please list all scholarships she may be eligible for based on these academic marks, "
+        "including the minimum percentage required for each scholarship, the scholarship amount, "
+        "and how to apply."
+    )
+
+    top_chunks = retrieve_relevant_chunks(query, collection, embedding_model, top_k=6)
+    answer = generate_answer(query, top_chunks)
+
+    if language == "Hindi":
+        answer = translate_text(answer, "Hindi")
+
+    return {"answer": answer, "sources": top_chunks}

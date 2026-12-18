@@ -7,6 +7,7 @@ import Features from './components/Features';
 import SchemeCards from './components/SchemeCards';
 import AskUdaan from './pages/AskUdaan';
 import EligibilityPreview from './components/EligibilityPreview';
+import MarksheetScholarship from './pages/MarksheetScholarship';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 
@@ -49,6 +50,12 @@ function MainLayout() {
             <EligibilityPreview onOpenAuth={() => setIsAuthModalOpen(true)} />
           </div>
         );
+      case '/scholarship-finder':
+        return (
+          <div className="page-view animate-fade">
+            <MarksheetScholarship onOpenAuth={() => setIsAuthModalOpen(true)} />
+          </div>
+        );
       case '/ask-udaan':
         return (
           <div className="page-view animate-fade">
@@ -62,7 +69,8 @@ function MainLayout() {
           <div className="page-view animate-fade">
             <Hero 
               onPrimaryCta={() => navigate('/ask-udaan')} 
-              onSecondaryCta={() => navigate('/eligibility')} 
+              onSecondaryCta={() => navigate('/eligibility')}
+              onScholarshipCta={() => navigate('/scholarship-finder')}
             />
             <Features />
             <SchemeCards 

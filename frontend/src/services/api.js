@@ -110,6 +110,22 @@ export async function checkEligibility(income, girl_age, education_level, langua
 }
 
 /**
+ * Find scholarships based on Class 10 / Class 12 marksheet details
+ * POST /marksheet-check
+ */
+export async function checkMarksheetScholarships(
+  { classLevel, percentage, board, stream, income, state, language = 'English' },
+  token
+) {
+  return await apiRequest(
+    '/marksheet-check',
+    'POST',
+    { classLevel, percentage, board, stream, income, state, language },
+    token
+  );
+}
+
+/**
  * Fetch list of government scheme cards from backend
  * GET /schemes
  */
